@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+
+{% block title %}Search Trains - CamRail Smart Ticketing{% endblock %}
+
+{% block content %}
+<!-- Search Form -->
+<div class="bg-white rounded-lg shadow-lg p-8 mb-8">
+    <h1 class="text-2xl font-bold text-gray-800 mb-6">Search Trains</h1>
+    
+    <form id="search-form" class="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div>
+            <label for="origin" class="block text-sm font-medium text-gray-700 mb-2">From</label>
+            <select id="origin" required class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent">
+                <option value="">Select origin</option>
+            </select>
+        </div>
+        
+        <div>
+            <label for="destination" class="block text-sm font-medium text-gray-700 mb-2">To</label>
+            <select id="destination" required class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent">
+                <option value="">Select destination</option>
+            </select>
+        </div>
+        
+        <div>
+            <label for="travel-date" class="block text-sm font-medium text-gray-700 mb-2">Date</label>
+            <input type="date" id="travel-date" required class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent">
+        </div>
+        
+        <div class="flex items-end">
+            <button type="submit" class="w-full bg-primary text-white py-3 px-6 rounded-lg font-semibold hover:bg-blue-700 transition-colors">
+                <i class="fas fa-search mr-2"></i>Search
+            </button>
+        </div>
+    </form>
+</div>
+
+<!-- Loading State -->
+<div id="loading" class="hidden text-center py-8">
+    <i class="fas fa-spinner fa-spin text-3xl text-primary mb-4"></i>
+    <p class="text-gray-600">Searching for available trains...</p>
+</div>
+
+<!-- No Results -->
+<div id="no-results" class="hidden bg-yellow-50 border border-yellow-200 rounded-lg p-8 text-center">
+    <i class="fas fa-info-circle text-3xl text-yellow-500 mb-4"></i>
+    <h3 class="text-xl font-semibold text-yellow-800 mb-2">No Trains Found</h3>
+    <p class="text-yellow-700">No trains available for the selected route and date. Please try different search criteria.</p>
+</div>
+
+<!-- Search Results -->
+<div id="search-results" class="hidden">
+    <h2 class="text-xl font-bold text-gray-800 mb-6">Available Trains</h2>
+    <div id="trains-list" class="space-y-4"></div>
+</div>
+
+<!-- Train Card Template -->
+<template id="train-card-template">
+    <div class="bg-white border border-gray-200 rounded-lg p-6 hover:shadow-lg transition-shadow">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between">
+            <div class="flex-1">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-semibold text-gray-800" data-field="name"></h3>
+                    <span class="px-3 py-1 bg-primary/10 text-primary rounded-full text-sm font-medium" data-field="class_type"></span>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-4 mb-4">
+                    <div>
+                        <p class="text-sm text-gray-500">Departure</p>
+                        <p class="font-semibold" data-field="departure_time"></p>
+                    </div>
+                    <div>
+                        <p class="text-sm text-gray-500">Arrival</p>
+                        <p class="font-semibold" data-field="arrival_time"></p>
+                    </div>
+                </div>
+                
+                <div class="flex items-center text-sm text-gray-600 mb-4">
+                    <i class="fas fa-users mr-2"></i>
+                    <span data-field="available_seats"></span> seats available
+                </div>
+            </div>
+            
+            <div class="flex flex-col items-end">
+                <div class="text-right mb-4">
+                    <p class="text-2xl font-bold text-primary" data-field="price"></p>
+                    <p class="text-sm text-gray-500">FCFA</p>
+                </div>
+                
+                <button class="select-train-btn bg-primary text-white px-6 py-2 rounded-lg font-semibold hover:bg-blue-700 transition-colors">
+                    Select Train
+                </button>
+            </div>
+        </div>
+    </div>
+</template>
+
+<script>
+    let searchResults = [];
+    
+    document.addEventListener('DOMContentLoaded', function() {
+        loadStations();
+        
+        // Set minimum date to today
+        document.getElementById('travel-date').min = new Date().toISOString().split('T')[0];
+        
+        // Load search parameters from URL if present
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.get('origin')) {
+            document.getElementById('origin').value = urlParams.get('origin');
+        }
+        if (urlParams.get('destination')) {
+            document.getElementById('destination').value = urlParams.get('destination');
+        }
+        if (urlParams.get('date')) {
+            document.getElementById('travel-date').value = urlParams.get('date');
+        }
+        
+        // Auto-search if all parameters are present
+        if (urlParams.get('origin') && urlParams.get('destination') && urlParams.get('date')) {
+            document.getElementById('search-form').dispatchEvent(new Event('submit'));
+        }
+    });
+    
+    document.getElementById('search-form').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        const origin = document.getElementById('origin').value;
+        const destination = document.getElementById('destination').value;
+        const date = document.getElementById('travel-date').value;
+        
+        if (!origin || !destination || !date) {
+            showMessage('Please fill in all search fields', 'error');
+            return;
+        }
+        
+        // Show loading state
+        document.getElementById('loading').classList.remove('hidden');
+        document.getElementById('search-results').classList.add('hidden');
+        document.getElementById('no-results').classList.add('hidden');
+        
+        try {
+            const response = await fetch(`/api/search/trains?origin=${origin}&destination=${destination}&date=${date}`);
+            const result = await response.json();
+            
+            if (result.success) {
+                searchResults = result.trains;
+                displayTrains(result.trains);
+            } else {
+                showMessage(result.message || 'Search failed', 'error');
+                document.getElementById('no-results').classList.remove('hidden');
+            }
+        } catch (error) {
+            console.error('Search error:', error);
+            showMessage('Network error. Please try again.', 'error');
+            document.getElementById('no-results').classList.remove('hidden');
+        } finally {
+            document.getElementById('loading').classList.add('hidden');
+        }
+    });
+    
+    function displayTrains(trains) {
+        const trainsList = document.getElementById('trains-list');
+        const template = document.getElementById('train-card-template');
+        
+        trainsList.innerHTML = '';
+        
+        if (trains.length === 0) {
+            document.getElementById('no-results').classList.remove('hidden');
+            return;
+        }
+        
+        trains.forEach((train, index) => {
+            const card = template.content.cloneNode(true);
+            
+            // Populate train data
+            card.querySelector('[data-field="name"]').textContent = train.name;
+            card.querySelector('[data-field="class_type"]').textContent = train.class_type.replace('_', ' ').toUpperCase();
+            card.querySelector('[data-field="departure_time"]').textContent = train.departure_time;
+            card.querySelector('[data-field="arrival_time"]').textContent = train.arrival_time;
+            card.querySelector('[data-field="available_seats"]').textContent = train.available_seats;
+            card.querySelector('[data-field="price"]').textContent = train.price.toLocaleString();
+            
+            // Add event listener to select button
+            const selectBtn = card.querySelector('.select-train-btn');
+            selectBtn.addEventListener('click', () => selectTrain(train, index));
+            
+            trainsList.appendChild(card);
+        });
+        
+        document.getElementById('search-results').classList.remove('hidden');
+    }
+    
+    function selectTrain(train, index) {
+        // Store selected train data
+        const bookingData = {
+            train: train,
+            origin: document.getElementById('origin').value,
+            destination: document.getElementById('destination').value,
+            travelDate: document.getElementById('travel-date').value
+        };
+        
+        // Store in localStorage for booking page
+        localStorage.setItem('selectedTrain', JSON.stringify(bookingData));
+        
+        // Redirect to booking page
+        window.location.href = '/booking';
+    }
+</script>
+{% endblock %}

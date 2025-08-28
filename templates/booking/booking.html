@@ -1,0 +1,251 @@
+{% extends "base.html" %}
+
+{% block title %}Book Ticket - CamRail Smart Ticketing{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto">
+    <!-- Selected Train Info -->
+    <div id="train-info" class="bg-white rounded-lg shadow-lg p-6 mb-8">
+        <h1 class="text-2xl font-bold text-gray-800 mb-6">Book Your Ticket</h1>
+        
+        <div id="train-details" class="grid grid-cols-1 md:grid-cols-2 gap-6 p-6 bg-gray-50 rounded-lg">
+            <!-- Train details will be populated by JavaScript -->
+        </div>
+    </div>
+    
+    <!-- Booking Form -->
+    <div class="bg-white rounded-lg shadow-lg p-8">
+        <h2 class="text-xl font-semibold text-gray-800 mb-6">Passenger Information</h2>
+        
+        <form id="booking-form" class="space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label for="passengerName" class="block text-sm font-medium text-gray-700 mb-2">Full Name</label>
+                    <input type="text" id="passengerName" required 
+                           class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                           placeholder="Enter passenger full name">
+                </div>
+                
+                <div>
+                    <label for="passengerPhone" class="block text-sm font-medium text-gray-700 mb-2">Phone Number</label>
+                    <input type="tel" id="passengerPhone" required 
+                           class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                           placeholder="+237 123 456 789">
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label for="seatNumber" class="block text-sm font-medium text-gray-700 mb-2">Preferred Seat</label>
+                    <select id="seatNumber" required class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent">
+                        <option value="">Select seat</option>
+                    </select>
+                </div>
+                
+                <div>
+                    <label for="paymentMethod" class="block text-sm font-medium text-gray-700 mb-2">Payment Method</label>
+                    <select id="paymentMethod" required class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent">
+                        <option value="">Select payment method</option>
+                        <option value="card">Credit/Debit Card</option>
+                        <option value="mobile_money">Mobile Money</option>
+                        <option value="cash">Pay at Station</option>
+                    </select>
+                </div>
+            </div>
+            
+            <!-- Price Summary -->
+            <div class="bg-gray-50 rounded-lg p-6">
+                <h3 class="text-lg font-semibold text-gray-800 mb-4">Price Summary</h3>
+                <div class="flex justify-between items-center">
+                    <span class="text-gray-600">Ticket Price:</span>
+                    <span id="ticket-price" class="text-xl font-bold text-primary">0 FCFA</span>
+                </div>
+                <div class="flex justify-between items-center mt-2 text-sm text-gray-500">
+                    <span>Service Fee:</span>
+                    <span>1,000 FCFA</span>
+                </div>
+                <hr class="my-4">
+                <div class="flex justify-between items-center">
+                    <span class="text-lg font-semibold">Total:</span>
+                    <span id="total-price" class="text-2xl font-bold text-primary">0 FCFA</span>
+                </div>
+            </div>
+            
+            <!-- Terms and Conditions -->
+            <div class="flex items-center">
+                <input type="checkbox" id="terms" required class="rounded border-gray-300 text-primary focus:ring-primary">
+                <label for="terms" class="ml-2 text-sm text-gray-700">
+                    I agree to the <a href="/terms" class="text-primary hover:underline">Terms and Conditions</a> 
+                    and <a href="/refund-policy" class="text-primary hover:underline">Refund Policy</a>
+                </label>
+            </div>
+            
+            <div class="flex gap-4">
+                <button type="button" onclick="history.back()" 
+                        class="flex-1 bg-gray-200 text-gray-800 py-3 px-6 rounded-lg font-semibold hover:bg-gray-300 transition-colors">
+                    Back to Search
+                </button>
+                
+                <button type="submit" 
+                        class="flex-1 bg-primary text-white py-3 px-6 rounded-lg font-semibold hover:bg-blue-700 transition-colors">
+                    <span id="booking-text">Book Ticket</span>
+                    <i id="booking-spinner" class="fas fa-spinner fa-spin hidden ml-2"></i>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    let selectedTrainData = null;
+    let stations = [];
+    
+    document.addEventListener('DOMContentLoaded', async function() {
+        // Load selected train data
+        const storedData = localStorage.getItem('selectedTrain');
+        if (!storedData) {
+            showMessage('No train selected. Redirecting to search...', 'error');
+            setTimeout(() => window.location.href = '/search', 2000);
+            return;
+        }
+        
+        selectedTrainData = JSON.parse(storedData);
+        
+        // Load stations for display
+        await loadStations();
+        
+        displayTrainDetails();
+        generateSeatOptions();
+        updatePrices();
+        
+        // Populate passenger name with current user if logged in
+        const currentUser = getCurrentUser();
+        if (currentUser) {
+            document.getElementById('passengerName').value = currentUser.name;
+        }
+    });
+    
+    function displayTrainDetails() {
+        const detailsContainer = document.getElementById('train-details');
+        const train = selectedTrainData.train;
+        
+        // Find station names
+        const originStation = stations.find(s => s.id == selectedTrainData.origin);
+        const destinationStation = stations.find(s => s.id == selectedTrainData.destination);
+        
+        detailsContainer.innerHTML = `
+            <div>
+                <h3 class="text-lg font-semibold text-gray-800 mb-4">${train.name}</h3>
+                <div class="space-y-2">
+                    <p><span class="font-medium">Class:</span> ${train.class_type.replace('_', ' ').toUpperCase()}</p>
+                    <p><span class="font-medium">Route:</span> ${originStation ? originStation.name : 'Unknown'} → ${destinationStation ? destinationStation.name : 'Unknown'}</p>
+                    <p><span class="font-medium">Date:</span> ${new Date(selectedTrainData.travelDate).toLocaleDateString()}</p>
+                </div>
+            </div>
+            <div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <p class="text-sm text-gray-500">Departure</p>
+                        <p class="font-semibold">${train.departure_time}</p>
+                    </div>
+                    <div>
+                        <p class="text-sm text-gray-500">Arrival</p>
+                        <p class="font-semibold">${train.arrival_time}</p>
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <p class="text-sm text-gray-500">Available Seats</p>
+                    <p class="font-semibold text-green-600">${train.available_seats} seats</p>
+                </div>
+            </div>
+        `;
+    }
+    
+    function generateSeatOptions() {
+        const seatSelect = document.getElementById('seatNumber');
+        const train = selectedTrainData.train;
+        
+        // Generate seat numbers (simplified - in real system this would check availability)
+        for (let i = 1; i <= Math.min(train.available_seats, 20); i++) {
+            const option = document.createElement('option');
+            option.value = `${String.fromCharCode(65 + Math.floor((i-1)/4))}${((i-1)%4)+1}`;
+            option.textContent = `Seat ${option.value}`;
+            seatSelect.appendChild(option);
+        }
+    }
+    
+    function updatePrices() {
+        const ticketPrice = selectedTrainData.train.price;
+        const serviceFee = 1000;
+        const total = ticketPrice + serviceeFee;
+        
+        document.getElementById('ticket-price').textContent = `${ticketPrice.toLocaleString()} FCFA`;
+        document.getElementById('total-price').textContent = `${total.toLocaleString()} FCFA`;
+    }
+    
+    document.getElementById('booking-form').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        // Check if user is logged in
+        const currentUser = getCurrentUser();
+        if (!currentUser) {
+            showMessage('Please login to book a ticket', 'error');
+            setTimeout(() => window.location.href = '/login', 2000);
+            return;
+        }
+        
+        const submitBtn = document.querySelector('button[type="submit"]');
+        const bookingText = document.getElementById('booking-text');
+        const bookingSpinner = document.getElementById('booking-spinner');
+        
+        // Show loading state
+        bookingText.textContent = 'Processing...';
+        bookingSpinner.classList.remove('hidden');
+        submitBtn.disabled = true;
+        
+        try {
+            const bookingData = {
+                trainId: selectedTrainData.train.id,
+                routeId: 1, // This should be derived from the route
+                passengerName: document.getElementById('passengerName').value,
+                passengerPhone: document.getElementById('passengerPhone').value,
+                seatNumber: document.getElementById('seatNumber').value,
+                travelDate: selectedTrainData.travelDate,
+                price: selectedTrainData.train.price + 1000 // Include service fee
+            };
+            
+            const response = await fetch('/api/book/ticket', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(bookingData)
+            });
+            
+            const result = await response.json();
+            
+            if (result.success) {
+                showMessage('Ticket booked successfully!', 'success');
+                
+                // Clear stored data
+                localStorage.removeItem('selectedTrain');
+                
+                // Redirect to dashboard
+                setTimeout(() => {
+                    window.location.href = '/dashboard';
+                }, 2000);
+            } else {
+                showMessage(result.message || 'Booking failed', 'error');
+            }
+        } catch (error) {
+            console.error('Booking error:', error);
+            showMessage('Network error. Please try again.', 'error');
+        } finally {
+            // Reset button state
+            bookingText.textContent = 'Book Ticket';
+            bookingSpinner.classList.add('hidden');
+            submitBtn.disabled = false;
+        }
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,291 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - CamRail Smart Ticketing{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto">
+    <!-- Welcome Section -->
+    <div class="bg-gradient-to-r from-primary to-blue-600 text-white rounded-lg p-8 mb-8">
+        <h1 class="text-3xl font-bold mb-2">Welcome back, <span id="user-name-display"></span>!</h1>
+        <p class="text-blue-100">Manage your bookings and plan your next journey</p>
+    </div>
+    
+    <!-- Quick Actions -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+        <a href="/search" class="bg-white rounded-lg shadow-lg p-6 hover:shadow-xl transition-shadow">
+            <div class="flex items-center">
+                <div class="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mr-4">
+                    <i class="fas fa-search text-primary text-xl"></i>
+                </div>
+                <div>
+                    <h3 class="font-semibold text-gray-800">Book New Ticket</h3>
+                    <p class="text-gray-600 text-sm">Search and book train tickets</p>
+                </div>
+            </div>
+        </a>
+        
+        <a href="#" onclick="loadTickets()" class="bg-white rounded-lg shadow-lg p-6 hover:shadow-xl transition-shadow">
+            <div class="flex items-center">
+                <div class="w-12 h-12 bg-secondary/10 rounded-full flex items-center justify-center mr-4">
+                    <i class="fas fa-ticket-alt text-secondary text-xl"></i>
+                </div>
+                <div>
+                    <h3 class="font-semibold text-gray-800">My Tickets</h3>
+                    <p class="text-gray-600 text-sm">View and manage bookings</p>
+                </div>
+            </div>
+        </a>
+        
+        <a href="#" class="bg-white rounded-lg shadow-lg p-6 hover:shadow-xl transition-shadow">
+            <div class="flex items-center">
+                <div class="w-12 h-12 bg-accent/10 rounded-full flex items-center justify-center mr-4">
+                    <i class="fas fa-user-edit text-accent text-xl"></i>
+                </div>
+                <div>
+                    <h3 class="font-semibold text-gray-800">Profile Settings</h3>
+                    <p class="text-gray-600 text-sm">Update your information</p>
+                </div>
+            </div>
+        </a>
+    </div>
+    
+    <!-- Tickets Section -->
+    <div class="bg-white rounded-lg shadow-lg p-8">
+        <div class="flex justify-between items-center mb-6">
+            <h2 class="text-2xl font-bold text-gray-800">My Tickets</h2>
+            <div class="flex space-x-2">
+                <button onclick="filterTickets('all')" class="ticket-filter active px-4 py-2 rounded-lg font-medium transition-colors">All</button>
+                <button onclick="filterTickets('confirmed')" class="ticket-filter px-4 py-2 rounded-lg font-medium transition-colors">Active</button>
+                <button onclick="filterTickets('completed')" class="ticket-filter px-4 py-2 rounded-lg font-medium transition-colors">Past</button>
+                <button onclick="filterTickets('cancelled')" class="ticket-filter px-4 py-2 rounded-lg font-medium transition-colors">Cancelled</button>
+            </div>
+        </div>
+        
+        <!-- Loading State -->
+        <div id="tickets-loading" class="text-center py-8">
+            <i class="fas fa-spinner fa-spin text-3xl text-primary mb-4"></i>
+            <p class="text-gray-600">Loading your tickets...</p>
+        </div>
+        
+        <!-- No Tickets -->
+        <div id="no-tickets" class="hidden text-center py-12">
+            <i class="fas fa-ticket-alt text-6xl text-gray-300 mb-4"></i>
+            <h3 class="text-xl font-semibold text-gray-600 mb-2">No tickets found</h3>
+            <p class="text-gray-500 mb-6">You haven't booked any tickets yet. Start your journey today!</p>
+            <a href="/search" class="bg-primary text-white px-6 py-3 rounded-lg font-semibold hover:bg-blue-700 transition-colors">
+                Book Your First Ticket
+            </a>
+        </div>
+        
+        <!-- Tickets List -->
+        <div id="tickets-list" class="hidden space-y-4"></div>
+    </div>
+</div>
+
+<!-- Ticket Card Template -->
+<template id="ticket-card-template">
+    <div class="ticket-item border border-gray-200 rounded-lg p-6 hover:shadow-md transition-shadow" data-status="">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between">
+            <div class="flex-1">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-semibold text-gray-800" data-field="train_name"></h3>
+                    <span class="status-badge px-3 py-1 rounded-full text-sm font-medium" data-field="status"></span>
+                </div>
+                
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+                    <div>
+                        <p class="text-sm text-gray-500">Route</p>
+                        <p class="font-medium" data-field="route"></p>
+                    </div>
+                    <div>
+                        <p class="text-sm text-gray-500">Date</p>
+                        <p class="font-medium" data-field="travel_date"></p>
+                    </div>
+                    <div>
+                        <p class="text-sm text-gray-500">Departure</p>
+                        <p class="font-medium" data-field="departure_time"></p>
+                    </div>
+                    <div>
+                        <p class="text-sm text-gray-500">Seat</p>
+                        <p class="font-medium" data-field="seat_number"></p>
+                    </div>
+                </div>
+                
+                <div class="flex items-center text-sm text-gray-600">
+                    <i class="fas fa-user mr-2"></i>
+                    <span data-field="passenger_name"></span>
+                    <span class="mx-2">•</span>
+                    <span data-field="price"></span>
+                </div>
+            </div>
+            
+            <div class="flex flex-col items-end mt-4 lg:mt-0 space-y-2">
+                <button class="download-ticket-btn bg-primary text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors">
+                    <i class="fas fa-download mr-2"></i>Download
+                </button>
+                <button class="cancel-ticket-btn bg-red-500 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-red-600 transition-colors">
+                    <i class="fas fa-times mr-2"></i>Cancel
+                </button>
+            </div>
+        </div>
+    </div>
+</template>
+
+<script>
+    let allTickets = [];
+    
+    document.addEventListener('DOMContentLoaded', function() {
+        const currentUser = getCurrentUser();
+        if (!currentUser) {
+            window.location.href = '/login';
+            return;
+        }
+        
+        document.getElementById('user-name-display').textContent = currentUser.name;
+        loadTickets();
+    });
+    
+    async function loadTickets() {
+        try {
+            document.getElementById('tickets-loading').classList.remove('hidden');
+            document.getElementById('tickets-list').classList.add('hidden');
+            document.getElementById('no-tickets').classList.add('hidden');
+            
+            const response = await fetch('/api/user/tickets');
+            const result = await response.json();
+            
+            if (result.success) {
+                allTickets = result.tickets;
+                displayTickets(allTickets);
+            } else {
+                showMessage(result.message || 'Failed to load tickets', 'error');
+                document.getElementById('no-tickets').classList.remove('hidden');
+            }
+        } catch (error) {
+            console.error('Error loading tickets:', error);
+            showMessage('Network error. Please try again.', 'error');
+            document.getElementById('no-tickets').classList.remove('hidden');
+        } finally {
+            document.getElementById('tickets-loading').classList.add('hidden');
+        }
+    }
+    
+    function displayTickets(tickets) {
+        const ticketsList = document.getElementById('tickets-list');
+        const template = document.getElementById('ticket-card-template');
+        
+        ticketsList.innerHTML = '';
+        
+        if (tickets.length === 0) {
+            document.getElementById('no-tickets').classList.remove('hidden');
+            return;
+        }
+        
+        tickets.forEach(ticket => {
+            const card = template.content.cloneNode(true);
+            
+            // Populate ticket data
+            card.querySelector('[data-field="train_name"]').textContent = ticket.train_name;
+            card.querySelector('[data-field="route"]').textContent = `${ticket.origin} → ${ticket.destination}`;
+            card.querySelector('[data-field="travel_date"]').textContent = new Date(ticket.travel_date).toLocaleDateString();
+            card.querySelector('[data-field="departure_time"]').textContent = ticket.departure_time;
+            card.querySelector('[data-field="seat_number"]').textContent = ticket.seat_number;
+            card.querySelector('[data-field="passenger_name"]').textContent = ticket.passenger_name;
+            card.querySelector('[data-field="price"]').textContent = `${ticket.price.toLocaleString()} FCFA`;
+            
+            // Set status
+            const statusElement = card.querySelector('[data-field="status"]');
+            const statusBadge = card.querySelector('.status-badge');
+            statusElement.textContent = ticket.status.charAt(0).toUpperCase() + ticket.status.slice(1);
+            
+            // Set status styling
+            switch (ticket.status) {
+                case 'confirmed':
+                    statusBadge.classList.add('bg-green-100', 'text-green-800');
+                    break;
+                case 'cancelled':
+                    statusBadge.classList.add('bg-red-100', 'text-red-800');
+                    break;
+                case 'completed':
+                    statusBadge.classList.add('bg-gray-100', 'text-gray-800');
+                    break;
+                default:
+                    statusBadge.classList.add('bg-blue-100', 'text-blue-800');
+            }
+            
+            // Set data attribute for filtering
+            const cardElement = card.querySelector('.ticket-item');
+            cardElement.setAttribute('data-status', ticket.status);
+            
+            // Add event listeners
+            const downloadBtn = card.querySelector('.download-ticket-btn');
+            const cancelBtn = card.querySelector('.cancel-ticket-btn');
+            
+            downloadBtn.addEventListener('click', () => downloadTicket(ticket.id));
+            
+            if (ticket.status === 'confirmed') {
+                cancelBtn.addEventListener('click', () => cancelTicket(ticket.id));
+            } else {
+                cancelBtn.style.display = 'none';
+            }
+            
+            ticketsList.appendChild(card);
+        });
+        
+        document.getElementById('tickets-list').classList.remove('hidden');
+    }
+    
+    function filterTickets(status) {
+        // Update active filter
+        document.querySelectorAll('.ticket-filter').forEach(btn => {
+            btn.classList.remove('active', 'bg-primary', 'text-white');
+            btn.classList.add('text-gray-600', 'hover:bg-gray-100');
+        });
+        
+        event.target.classList.add('active', 'bg-primary', 'text-white');
+        event.target.classList.remove('text-gray-600', 'hover:bg-gray-100');
+        
+        // Filter tickets
+        const filteredTickets = status === 'all' ? allTickets : allTickets.filter(ticket => ticket.status === status);
+        displayTickets(filteredTickets);
+    }
+    
+    async function cancelTicket(ticketId) {
+        if (!confirm('Are you sure you want to cancel this ticket? This action cannot be undone.')) {
+            return;
+        }
+        
+        try {
+            const response = await fetch(`/api/tickets/${ticketId}/cancel`, {
+                method: 'POST'
+            });
+            
+            const result = await response.json();
+            
+            if (result.success) {
+                showMessage('Ticket cancelled successfully', 'success');
+                loadTickets(); // Reload tickets
+            } else {
+                showMessage(result.message || 'Failed to cancel ticket', 'error');
+            }
+        } catch (error) {
+            console.error('Error cancelling ticket:', error);
+            showMessage('Network error. Please try again.', 'error');
+        }
+    }
+    
+    function downloadTicket(ticketId) {
+        // In a real implementation, this would generate and download a PDF ticket
+        showMessage('Ticket download feature coming soon!', 'info');
+    }
+</script>
+
+<style>
+    .ticket-filter.active {
+        @apply bg-primary text-white;
+    }
+    .ticket-filter:not(.active) {
+        @apply text-gray-600 hover:bg-gray-100;
+    }
+</style>
+{% endblock %}

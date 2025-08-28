@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+
+{% block title %}Register - CamRail Smart Ticketing{% endblock %}
+
+{% block content %}
+<div class="max-w-md mx-auto bg-white rounded-lg shadow-lg p-8">
+    <div class="text-center mb-8">
+        <i class="fas fa-train text-4xl text-primary mb-4"></i>
+        <h1 class="text-2xl font-bold text-gray-800">Create Account</h1>
+        <p class="text-gray-600">Join CamRail for smart train travel</p>
+    </div>
+    
+    <form id="register-form" class="space-y-6">
+        <div>
+            <label for="fullName" class="block text-sm font-medium text-gray-700 mb-2">Full Name</label>
+            <input type="text" id="fullName" required 
+                   class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                   placeholder="Enter your full name">
+        </div>
+        
+        <div>
+            <label for="email" class="block text-sm font-medium text-gray-700 mb-2">Email Address</label>
+            <input type="email" id="email" required 
+                   class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                   placeholder="your.email@example.com">
+        </div>
+        
+        <div>
+            <label for="phone" class="block text-sm font-medium text-gray-700 mb-2">Phone Number</label>
+            <input type="tel" id="phone" required 
+                   class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                   placeholder="+237 123 456 789">
+        </div>
+        
+        <div>
+            <label for="password" class="block text-sm font-medium text-gray-700 mb-2">Password</label>
+            <div class="relative">
+                <input type="password" id="password" required 
+                       class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent pr-10"
+                       placeholder="Create a strong password">
+                <button type="button" id="toggle-password" class="absolute right-3 top-3 text-gray-500">
+                    <i class="fas fa-eye"></i>
+                </button>
+            </div>
+            <div id="password-strength" class="mt-2 text-sm"></div>
+        </div>
+        
+        <div>
+            <label for="confirmPassword" class="block text-sm font-medium text-gray-700 mb-2">Confirm Password</label>
+            <input type="password" id="confirmPassword" required 
+                   class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                   placeholder="Confirm your password">
+        </div>
+        
+        <div class="flex items-center">
+            <input type="checkbox" id="terms" required class="rounded border-gray-300 text-primary focus:ring-primary">
+            <label for="terms" class="ml-2 text-sm text-gray-700">
+                I agree to the <a href="/terms" class="text-primary hover:underline">Terms of Service</a> 
+                and <a href="/privacy" class="text-primary hover:underline">Privacy Policy</a>
+            </label>
+        </div>
+        
+        <button type="submit" 
+                class="w-full bg-primary text-white py-3 px-4 rounded-lg font-semibold hover:bg-blue-700 transition-colors">
+            <span id="register-text">Create Account</span>
+            <i id="register-spinner" class="fas fa-spinner fa-spin hidden ml-2"></i>
+        </button>
+    </form>
+    
+    <div class="mt-6 text-center">
+        <p class="text-gray-600">Already have an account? 
+            <a href="/login" class="text-primary font-semibold hover:underline">Sign In</a>
+        </p>
+    </div>
+</div>
+
+<script>
+    // Toggle password visibility
+    document.getElementById('toggle-password').addEventListener('click', function() {
+        const passwordField = document.getElementById('password');
+        const icon = this.querySelector('i');
+        
+        if (passwordField.type === 'password') {
+            passwordField.type = 'text';
+            icon.className = 'fas fa-eye-slash';
+        } else {
+            passwordField.type = 'password';
+            icon.className = 'fas fa-eye';
+        }
+    });
+    
+    // Password strength indicator
+    document.getElementById('password').addEventListener('input', function() {
+        const password = this.value;
+        const strengthIndicator = document.getElementById('password-strength');
+        
+        let strength = 0;
+        let message = '';
+        let colorClass = '';
+        
+        if (password.length >= 8) strength++;
+        if (/[a-z]/.test(password)) strength++;
+        if (/[A-Z]/.test(password)) strength++;
+        if (/[0-9]/.test(password)) strength++;
+        if (/[^A-Za-z0-9]/.test(password)) strength++;
+        
+        switch (strength) {
+            case 0:
+            case 1:
+                message = 'Very weak password';
+                colorClass = 'text-red-500';
+                break;
+            case 2:
+                message = 'Weak password';
+                colorClass = 'text-orange-500';
+                break;
+            case 3:
+                message = 'Good password';
+                colorClass = 'text-yellow-500';
+                break;
+            case 4:
+                message = 'Strong password';
+                colorClass = 'text-green-500';
+                break;
+            case 5:
+                message = 'Very strong password';
+                colorClass = 'text-green-600';
+                break;
+        }
+        
+        strengthIndicator.textContent = message;
+        strengthIndicator.className = `mt-2 text-sm ${colorClass}`;
+    });
+    
+    // Handle registration form
+    document.getElementById('register-form').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        const password = document.getElementById('password').value;
+        const confirmPassword = document.getElementById('confirmPassword').value;
+        
+        if (password !== confirmPassword) {
+            showMessage('Passwords do not match', 'error');
+            return;
+        }
+        
+        const submitBtn = document.querySelector('button[type="submit"]');
+        const registerText = document.getElementById('register-text');
+        const registerSpinner = document.getElementById('register-spinner');
+        
+        // Show loading state
+        registerText.textContent = 'Creating Account...';
+        registerSpinner.classList.remove('hidden');
+        submitBtn.disabled = true;
+        
+        try {
+            const formData = {
+                fullName: document.getElementById('fullName').value,
+                email: document.getElementById('email').value,
+                phone: document.getElementById('phone').value,
+                password: password
+            };
+            
+            const response = await fetch('/api/auth/register', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(formData)
+            });
+            
+            const result = await response.json();
+            
+            if (result.success) {
+                showMessage('Account created successfully! Please login.', 'success');
+                
+                // Redirect to login after a short delay
+                setTimeout(() => {
+                    window.location.href = '/login';
+                }, 2000);
+            } else {
+                showMessage(result.message || 'Registration failed', 'error');
+            }
+        } catch (error) {
+            console.error('Registration error:', error);
+            showMessage('Network error. Please try again.', 'error');
+        } finally {
+            // Reset button state
+            registerText.textContent = 'Create Account';
+            registerSpinner.classList.add('hidden');
+            submitBtn.disabled = false;
+        }
+    });
+</script>
+{% endblock %}

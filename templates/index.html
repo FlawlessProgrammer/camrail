@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="bg-gradient-to-r from-primary to-blue-600 text-white py-20">
+    <div class="max-w-4xl mx-auto text-center">
+        <h1 class="text-5xl font-bold mb-6">Travel Smart with CamRail</h1>
+        <p class="text-xl mb-8">Experience modern train travel across Cameroon with our smart ticketing system</p>
+        <div class="flex flex-col sm:flex-row gap-4 justify-center">
+            <a href="/search" class="bg-white text-primary px-8 py-3 rounded-lg font-semibold hover:bg-gray-100 transition-colors">
+                <i class="fas fa-ticket-alt mr-2"></i>Book Your Ticket
+            </a>
+            <a href="/schedule" class="border-2 border-white text-white px-8 py-3 rounded-lg font-semibold hover:bg-white hover:text-primary transition-colors">
+                <i class="fas fa-clock mr-2"></i>View Schedule
+            </a>
+        </div>
+    </div>
+</section>
+
+<!-- Quick Search -->
+<section class="py-16 bg-white">
+    <div class="max-w-4xl mx-auto">
+        <h2 class="text-3xl font-bold text-center mb-8">Find Your Journey</h2>
+        <div class="bg-gray-50 p-8 rounded-lg shadow-lg">
+            <form id="quick-search-form" class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">From</label>
+                    <select id="origin" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent">
+                        <option value="">Select origin</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">To</label>
+                    <select id="destination" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent">
+                        <option value="">Select destination</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Date</label>
+                    <input type="date" id="travel-date" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent">
+                </div>
+                <div class="flex items-end">
+                    <button type="submit" class="w-full bg-primary text-white py-3 px-6 rounded-lg font-semibold hover:bg-blue-700 transition-colors">
+                        <i class="fas fa-search mr-2"></i>Search
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+
+<!-- Features -->
+<section class="py-16 bg-gray-50">
+    <div class="max-w-6xl mx-auto">
+        <h2 class="text-3xl font-bold text-center mb-12">Why Choose CamRail?</h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <div class="bg-white p-8 rounded-lg shadow-lg text-center hover:shadow-xl transition-shadow">
+                <div class="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fas fa-mobile-alt text-2xl text-primary"></i>
+                </div>
+                <h3 class="text-xl font-semibold mb-4">Mobile Tickets</h3>
+                <p class="text-gray-600">Digital tickets with QR codes that work offline. No need for paper tickets anymore.</p>
+            </div>
+            
+            <div class="bg-white p-8 rounded-lg shadow-lg text-center hover:shadow-xl transition-shadow">
+                <div class="w-16 h-16 bg-secondary/10 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fas fa-clock text-2xl text-secondary"></i>
+                </div>
+                <h3 class="text-xl font-semibold mb-4">Real-time Updates</h3>
+                <p class="text-gray-600">Get live updates on train schedules, delays, and platform changes.</p>
+            </div>
+            
+            <div class="bg-white p-8 rounded-lg shadow-lg text-center hover:shadow-xl transition-shadow">
+                <div class="w-16 h-16 bg-accent/10 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fas fa-shield-alt text-2xl text-accent"></i>
+                </div>
+                <h3 class="text-xl font-semibold mb-4">Secure Payments</h3>
+                <p class="text-gray-600">Multiple payment options including mobile money and secure card payments.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Popular Routes -->
+<section class="py-16 bg-white">
+    <div class="max-w-6xl mx-auto">
+        <h2 class="text-3xl font-bold text-center mb-12">Popular Routes</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div class="border border-gray-200 rounded-lg p-6 hover:shadow-lg transition-shadow">
+                <div class="flex justify-between items-start mb-4">
+                    <div>
+                        <h3 class="font-semibold text-lg">Yaoundé → Douala</h3>
+                        <p class="text-gray-600">4 hours journey</p>
+                    </div>
+                    <span class="text-primary font-bold">15,000 FCFA</span>
+                </div>
+                <p class="text-sm text-gray-500 mb-4">Daily departures at 8:00 AM, 2:00 PM, 6:00 PM</p>
+                <button class="w-full bg-primary text-white py-2 rounded-lg hover:bg-blue-700 transition-colors">Book Now</button>
+            </div>
+            
+            <div class="border border-gray-200 rounded-lg p-6 hover:shadow-lg transition-shadow">
+                <div class="flex justify-between items-start mb-4">
+                    <div>
+                        <h3 class="font-semibold text-lg">Douala → Ngaoundéré</h3>
+                        <p class="text-gray-600">6 hours journey</p>
+                    </div>
+                    <span class="text-primary font-bold">25,000 FCFA</span>
+                </div>
+                <p class="text-sm text-gray-500 mb-4">Daily departures at 2:00 PM</p>
+                <button class="w-full bg-primary text-white py-2 rounded-lg hover:bg-blue-700 transition-colors">Book Now</button>
+            </div>
+            
+            <div class="border border-gray-200 rounded-lg p-6 hover:shadow-lg transition-shadow">
+                <div class="flex justify-between items-start mb-4">
+                    <div>
+                        <h3 class="font-semibold text-lg">Yaoundé → Ngaoundéré</h3>
+                        <p class="text-gray-600">9 hours journey</p>
+                    </div>
+                    <span class="text-primary font-bold">35,000 FCFA</span>
+                </div>
+                <p class="text-sm text-gray-500 mb-4">Daily departures at 9:00 AM</p>
+                <button class="w-full bg-primary text-white py-2 rounded-lg hover:bg-blue-700 transition-colors">Book Now</button>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- CTA Section -->
+<section class="py-16 bg-primary text-white">
+    <div class="max-w-4xl mx-auto text-center">
+        <h2 class="text-3xl font-bold mb-4">Ready to Travel?</h2>
+        <p class="text-xl mb-8">Join thousands of satisfied passengers who trust CamRail for their journey</p>
+        <div class="flex flex-col sm:flex-row gap-4 justify-center">
+            <a href="/register" class="bg-white text-primary px-8 py-3 rounded-lg font-semibold hover:bg-gray-100 transition-colors">
+                Create Account
+            </a>
+            <a href="/search" class="border-2 border-white text-white px-8 py-3 rounded-lg font-semibold hover:bg-white hover:text-primary transition-colors">
+                Book Ticket Now
+            </a>
+        </div>
+    </div>
+</section>
+
+<script>
+    // Load stations for quick search
+    document.addEventListener('DOMContentLoaded', function() {
+        loadStations();
+        
+        // Set minimum date to today
+        document.getElementById('travel-date').min = new Date().toISOString().split('T')[0];
+    });
+    
+    document.getElementById('quick-search-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const origin = document.getElementById('origin').value;
+        const destination = document.getElementById('destination').value;
+        const date = document.getElementById('travel-date').value;
+        
+        if (!origin || !destination || !date) {
+            showMessage('Please fill in all search fields', 'error');
+            return;
+        }
+        
+        // Redirect to search page with parameters
+        window.location.href = `/search?origin=${origin}&destination=${destination}&date=${date}`;
+    });
+</script>
+{% endblock %}
